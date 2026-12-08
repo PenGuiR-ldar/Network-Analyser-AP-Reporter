@@ -22,4 +22,4 @@ Exports identified Networks and AP information into a local .csv file. Incorpora
 This system was created in **Python3**, on Raspberry Pi OS, but functions with other Linux distributions as long as the following are present:
 
 - At least 1+ Wireless Adapter supporting monitor mode
-- Python Packages: [requirements.txt](https://github.com/PenGuiR-ldar/Network-Analyser-AP-Reporter/blob/main/requirements.txt])
+- Python Packages: [requirements.txt](https://github.com/PenGuiR-ldar/Network-Analyser-AP-Reporter/blob/main/requirements.txt)
