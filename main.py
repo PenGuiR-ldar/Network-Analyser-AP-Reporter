@@ -1,7 +1,6 @@
-#CNIT 176 Final Project: 'Wireless Network Surveyor & Rogue AP Detector'
+#Prototype Final Project: 'Wireless Network Surveyor & Rogue AP Detector'
 # FOR AUTHORIZED AND EDUCATIONAL USE ONLY.
 # Run with: sudo python <program name>
-
 
 
 import scapy.all as scapy # type: ignore
@@ -10,16 +9,13 @@ from threading import Event, Thread
 import time, signal, socket, threading, statistics
 
 
-def keyboardInt (interface): #Automates Keyboard intteruption
-    #Restarts Network Daemon & Wireless Adapters
+def keyboardInt (interface): #Automates Keyboard interruption
     import subprocess
     print ("\nInterrupt Detected: Stopping Program ")
     subprocess.run(["iw", interface, "set", "type", "managed"])
     subprocess.run(["nmcli", "device", "set", interface, "managed", "yes"])
-    #Use command 'sudo service NetworkManager restart' to fix network issues
 
 def permscheck():
-    #Check for SUDO perms...
     print ("\n----------")
     print ("Please Run with Admin Privileges")
     print ("---------------\n")
@@ -103,7 +99,6 @@ rssi_log = {} #bssid {ssid: rssi: dbm}
 
 
 def interpretbeacon(pkt): #SSID / BSSID Packet Analysis for Beacon Packets
-    #print ("Attempting Dot11Beacon Finding\n")
     if pkt.haslayer(scapy.Dot11Beacon):
         bssid = pkt.addr2
         ssid = pkt.info.decode(errors="ignore")
@@ -117,29 +112,22 @@ def interpretbeacon(pkt): #SSID / BSSID Packet Analysis for Beacon Packets
             if bssid not in hidden_bssid:
                 hidden_bssid.add(bssid)
                 hidenetworks.append((ssid,bssid))
-            #print ("Potential Hidden Network")
-
         stats = pkt[scapy.Dot11Beacon].network_stats()
-        #print (f" Beacon Stats: \n {stats} \n")
-
         channel = stats.get("channel")
-        encryptionlevel = stats.get("crypto") #labelled as crypto by scapy
+        encryptionlevel = stats.get("crypto")
         
         tempnet.append([ssid,dbm_signal,channel,encryptionlevel])
         
         entry = networks.get(bssid)
         if entry is None:
             networks[bssid] = {
-                "ssid": ssid,
-                "channels": {channel},
-                "sig_min": dbm_signal,
-                "sig_max": dbm_signal,
-                "encryption": set(encryptionlevel or []),
-                "seen": 1,
+                "ssid": ssid, "channels": {channel},
+                "sig_min": dbm_signal, "sig_max": dbm_signal,
+                "encryption": set(encryptionlevel or []), "seen": 1,
             }
             network_name.append(ssid)
             comparecrypt.append((ssid, bssid, encryptionlevel))
-            print(f"New: {ssid} | {bssid}| {channel} | {encryptionlevel}")   # prints once per network only
+            print(f"New: {ssid} | {bssid}| {channel} | {encryptionlevel}")
         else:
             entry["channels"].add(channel)
             entry["sig_min"] = min(entry["sig_min"], dbm_signal)
@@ -156,7 +144,6 @@ def change_channel(interface, stop_event, channel_errors): #Periodic Channel Swi
             if stop_event.is_set():
                 return
             try:
-                #print ("Stuck Here")
                 subprocess.run(["iw", "dev", interface, "set", "channel", str(channel)],check=True, capture_output=True)
             except (OSError, subprocess.CalledProcessError) as error:
                 channel_errors.append(error)
@@ -197,8 +184,7 @@ def change_mode():     #Sets Up Monitor Mode & Interface
         time.sleep(1)
 
 
-    try:    #Troubleshooting in the case it's not a correct interface / possible (Requires Admin to Change)
-        #Down the Interface for manipulation
+    try:
         subprocess.run (["nmcli", "device", "set", interface, "managed", "no"], check=True)
         subprocess.run (["ip", "link", "set", interface, "down"], check=True)
         subprocess.run(["macchanger", "-r", interface], check=True)
@@ -215,7 +201,7 @@ def change_mode():     #Sets Up Monitor Mode & Interface
         time.sleep(0.8)
         
         return interface
-    except subprocess.CalledProcessError: #Invalid Interface that returns  "error". Prevents error from stopping progam.
+    except subprocess.CalledProcessError: #Prevents error from stopping program.
         time.sleep(0.8)
         print ("--------------------")
         print (f"\n{interface} is not able to complete the switch. Restarting...")
@@ -226,8 +212,7 @@ def change_mode():     #Sets Up Monitor Mode & Interface
     except EOFError:
         print ("\nQuit Protocol Detected. Ending Commands")
 
-def scantimer(stop_event):
-    #3 Minute Timer until completion
+def scantimer(stop_event): #3 Minute Timer until completion
     stop_event.wait(180)
     stop_event.set()
 
@@ -243,7 +228,6 @@ def pktsniff(pkt): #Interpet Beacon & Probe Response Packets, Log RSSI & Dbm Sig
     if pkt.haslayer(scapy.Dot11Beacon) and pkt.addr2 is not None:
         interpretbeacon(pkt)
         log_rssi(pkt)
-        #print(f"Hidden SSID found: BSSID = {hbssid} : {hssid}")
     elif pkt.haslayer(scapy.Dot11ProbeResp):
         hssid = pkt.info.decode(errors="ignore")
         hbssid = pkt.addr2
@@ -284,10 +268,11 @@ def wifi_scan(): #Main Wifi-Scanner Function. Calls all other functions to perfo
         
     troubleshootq = False
 
-    if channel_errors and troubleshootq == True: #if found issues, then stop program
+    if channel_errors and troubleshootq == True:
         print ("\nRuntime Errors Below:")
         time.sleep(0.2)
         print (f"\n {channel_errors}")
+        print (f"\nPlease check your setup to confirm accurate analysis.")
     time.sleep(1)
     
     print ("\nNetwork Scan Completed!\n")
@@ -309,8 +294,7 @@ def networkstats(): #Highlights: Hidden Networks, Weak Encryption, Suspicious SS
     print ("\n----------------")
     hidenets = list(dict.fromkeys((hidenetworks)))
     if len(hidenetworks)==0:
-        #Identify no hidden networks
-        time.sleep(1)
+        time.sleep(0.5)
         print ("\nNo Hidden Networks detected with this timeframe.")
     else:
         time.sleep(0.7)
@@ -332,7 +316,6 @@ def networkstats(): #Highlights: Hidden Networks, Weak Encryption, Suspicious SS
     weaknetworks = []
 
     for item in comparecrypt:
-        #print(item)
         items = str(item[2])        
         itemss = items[2:] 
         if itemss in weakCrypts:
@@ -346,7 +329,7 @@ def networkstats(): #Highlights: Hidden Networks, Weak Encryption, Suspicious SS
             time.sleep(0.5)
             print(f"Network: {pieces[0]}  Encryption: {pieces[1]}")
 
-    #Flag Suspicious SSID Names (Needs Improvement for Partial-Match Case)
+    #Flag Suspicious SSID Names
     time.sleep(0.5)
     suspicious_names = ['Free', 'xfinitywifi', 'Guest', 'cablewifi', 'NETGEAR', 'iPhone', 'Tp-link', 'Public', 'XFINITY']
     odd_name_networks = [i for i in network_names if i in suspicious_names]
@@ -364,7 +347,6 @@ def rssi_to_dist(rssi): #RSSI Converter to Meters
     return round(10 ** ((-40 - rssi) / (10 * 2.7)), 1)
 
 def rssi_states(readings): #Interpret RSSI readings to show average dist & bearing
-    """original = first reading, second/third = avg of each half of the middle readings, latest = last reading."""
     first, last = readings[0], readings[-1]
     mid = readings[1:-1]
     if len(mid) >= 2:
@@ -384,8 +366,6 @@ def rssi_report():
     if not rssi_log:
         print("\nNo RSSI / Signal Strength Data was detected during this scan.")
         return
-
-    # Closest first = strongest average signal
     ranked = sorted(rssi_log.items(), key=lambda kv: statistics.mean(kv[1]["rssi"]), reverse=True)
 
     while True:
@@ -416,30 +396,28 @@ def rssi_report():
 
     # Summary at the end
     best_bssid, best = ranked[0]
-    print("\n--------------------------------------")
     print("\n---------RSSI Summary-----------------")
     print(f"APs tracked: {len(ranked)} | Shown: {top}")
     print(f"Closest AP: '{best['ssid'] or '<hidden>'}' ({best_bssid}), "f"latest ~{rssi_to_dist(best['rssi'][-1])} m")
     print(f"Of the {top} shown: {closer} getting closer, {farther} moving away, {stable} stable")
 
 def is_private_mac (mac): #Check for locally administered MAC addresses
-    # Locally administered bit: second hex digit of the first byte is 2, 6, A, or E
     return int(mac[1], 16) & 0b10 != 0
 
 def morestats(comparecrypt, retry=True): #Display: Network Differentiation, Hidden SSID Names and RSSI Location Analysis
     from mac_vendor_lookup import MacLookup as mcL, VendorNotFoundError
     lookup = mcL()
-    counter1 = counter2 = counter3 = 0   # routers / access points (vendor found), private/randomized MACs (hotspots), real MACs whose vendor isn't in the database
-    #routers | private/randomized MACs | real MACs whose vendor isn't in the database
+    counter1 = counter2 = counter3 = 0   # routers/access points (vendor found) | private/randomized MACs (hotspots)
+    #routers | private/randomized MACs | Vendors not in the database
     unknown_aps = []   
     for s in comparecrypt:
-        if is_private_mac(s[1]): #Check if Private / Randomized Network
+        if is_private_mac(s[1]):
             print(f" Network: '{s[0]}', is likely a Self-Hosted Network")
             counter2 += 1
             continue
         try: 
             mctest = lookup.lookup(s[1])
-        except (VendorNotFoundError, KeyError): #Check, then update if too much
+        except (VendorNotFoundError, KeyError):
             time.sleep(0.2)
             print(f" Network: '{s[0]}', Vendor Unknown")
             unknown_aps.append((s[0], s[1]))
@@ -450,7 +428,7 @@ def morestats(comparecrypt, retry=True): #Display: Network Differentiation, Hidd
         counter1 += 1
         time.sleep(0.3)
         
-    if retry and counter3 > (len(comparecrypt) * 0.5): #If more than 1/2 of networks are unknown, update
+    if retry and counter3 > (len(comparecrypt) * 0.5):
         time.sleep(0.4)
         print ("\nHaving difficulties in identifying these networks, attempting update")
         mcL().update_vendors()
@@ -501,7 +479,6 @@ def netstats_export(path="scan_results.csv"):
     print(f"\nScan Results saved to {path}")
 
 def main(): #Base Compiler of wifi_scan(), networkstats(), morestats(), and scan_ports() functions
-    #run: sudo python <program name>  to run in terminal
     print ("Wireless Network Surveyor & AP Detector. Made for CNIT 176!")
 
     if process_valids("Would you like to scan for nearby Networks? ", AcceptNo= True):
