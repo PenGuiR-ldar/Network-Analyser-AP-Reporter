@@ -8,6 +8,8 @@ from ipaddress import ip_address
 from threading import Event, Thread
 import time, signal, socket, threading, statistics
 
+lookupinfor = []
+vendorpath = False
 
 def keyboardInt (interface): #Automates Keyboard interruption
     import subprocess
@@ -414,6 +416,7 @@ def morestats(comparecrypt, retry=True): #Display: Network Differentiation, Hidd
         if is_private_mac(s[1]):
             print(f" Network: '{s[0]}', is likely a Self-Hosted Network")
             counter2 += 1
+            lookupinfo.append((s[0], s[1], "Private/Randomized MAC"))
             continue
         try: 
             mctest = lookup.lookup(s[1])
@@ -422,11 +425,12 @@ def morestats(comparecrypt, retry=True): #Display: Network Differentiation, Hidd
             print(f" Network: '{s[0]}', Vendor Unknown")
             unknown_aps.append((s[0], s[1]))
             counter3 += 1
-            
+            lookupinfo.append((s[0], s[1], "Unknown Vendor"))
             continue
         print(f" Network: '{s[0]}', is likely a Router / Access Point")
         counter1 += 1
         time.sleep(0.3)
+        lookupinfo.append((s[0], s[1], mctest))
         
     if retry and counter3 > (len(comparecrypt) * 0.5):
         time.sleep(0.4)
@@ -436,6 +440,17 @@ def morestats(comparecrypt, retry=True): #Display: Network Differentiation, Hidd
     print ("Router Networks: ", counter1,"Hotspot Networks: ", counter2)
     print ("Unknown Networks: ", counter3)
 
+    if process_valids("Would you like to see the Vendor Info of the Networks? ", AcceptNo= True):
+        time.sleep(0.3)
+        print ("\n------------Vendor Information------------------------------")
+        for info in lookupinfo:
+            print(f" Network: '{info[0]}', BSSID: {info[1]}, Vendor: {info[2]}")
+            time.sleep(0.2)
+        if process_valids("\nWould you like to export the Vendor Information to a CSV file? ", AcceptNo=True):
+            vendorpath = True
+            time.sleep(0.7)
+            print ("\nVendor Information saved to be exported with Network Results.")
+    
     if unknown_aps:
         time.sleep(1.5)
         print ("\nUnknown Vendor APs:")
@@ -475,6 +490,13 @@ def netstats_export(path="scan_results.csv"):
         writ.writerow(["SSID", "BSSID", "Channels", "Encryption", "Sig Min", "Sig Max", "Beacons"])
         for bssid, n in networks.items():
             writ.writerow([n["ssid"], bssid, sorted(c for c in n["channels"] if c), sorted(n["encryption"]), n["sig_min"], n["sig_max"], n["seen"]])
+        if vendorpath is True:
+            writ.writerow(["----------------------"])
+            writ.writerow(["Vendor Information:"])
+            writ.writerow(["SSID", "BSSID", "Vendor"])
+            for info in lookupinfo:
+                writ.writerow([info[0], info[1], info[2]])
+                
     time.sleep(0.8)
     print(f"\nScan Results saved to {path}")
 
