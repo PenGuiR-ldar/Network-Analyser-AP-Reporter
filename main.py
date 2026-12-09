@@ -8,7 +8,7 @@ from ipaddress import ip_address
 from threading import Event, Thread
 import time, signal, socket, threading, statistics
 
-lookupinfor = []
+lookupinfo = []
 vendorpath = False
 
 def keyboardInt (interface): #Automates Keyboard interruption
