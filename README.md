@@ -13,19 +13,31 @@ Exports identified Networks and AP information into a local .csv file. Incorpora
 - Multithreaded TCP port scanning
 
 
-
-
-## Network Scanner Demo
-
-
-## Limitations and Future Work
-
-
-
 ## Requirements & Tools
 This system was created in **Python3**, on Raspberry Pi OS, but functions with other Linux distributions as long as the following are present:
 
 - At least 1+ Wireless Adapter supporting monitor mode
 - Python Packages: [requirements.txt](https://github.com/PenGuiR-ldar/Network-Analyser-AP-Reporter/blob/main/requirements.txt)
 
-## Disclaimer and License
+
+## Installation & First Steps
+The following steps assume you have completed or fufilled the requirements found in the Requirements & Tools Section:
+
+
+1. Install the required Python Packages:
+
+
+```
+pip install -r requirements.txt
+```
+2. Verify the presence of 1+ Wireless Adapter:
+```
+sudo ip link show
+```
+3. Run the script! 
+```
+sudo python <file-name>.py
+```
+(Run with **sudo** privileges to enable full functionality)
+## Network Scanner Demo
+![](https://github.com/PenGuiR-ldar/Network-Analyser-AP-Reporter/blob/main/analyser_demo_scene1.gif)
