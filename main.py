@@ -313,13 +313,14 @@ def networkstats(): #Highlights: Hidden Networks, Weak Encryption, Suspicious SS
             print (f"\nDisplayed {count} Hidden Network(s)")
         
     time.sleep(1.3)
-    #Identify Networks with: WEP / WPA / NoEncryption
-    weakCrypts = { "WEP'}","WPA'}", 'None', "OPN'}" , "WPA/PSK'}"}   
+    #Identify Networks with: WEP / WPA / No Encryption
+    weakCrypts = { "WEP", "WPA", "None", "OPN", "WPA/PSK"}   
     weaknetworks = []
 
     for item in comparecrypt:
         items = str(item[2])        
-        itemss = items[2:] 
+        itemss = items[2:]
+        itemss = itemss[:-2]
         if itemss in weakCrypts:
             weaknetworks.append((item[0], item[2]))   # (SSID, encryption)
     if len(weaknetworks) == 0:
