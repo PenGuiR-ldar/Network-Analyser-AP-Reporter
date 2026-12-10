@@ -9,7 +9,7 @@ from threading import Event, Thread
 import time, signal, socket, threading, statistics
 
 lookupinfo = []
-vendorpath = False
+vendorpath = bool
 
 def keyboardInt (interface): #Automates Keyboard interruption
     import subprocess
@@ -445,11 +445,11 @@ def morestats(comparecrypt, retry=True): #Display: Network Differentiation, Hidd
         print ("\n------------Vendor Information------------------------------")
         for info in lookupinfo:
             print(f" Network: '{info[0]}', BSSID: {info[1]}, Vendor: {info[2]}")
-            time.sleep(0.2)
-        if process_valids("\nWould you like to export the Vendor Information to a CSV file? ", AcceptNo=True):
-            vendorpath = True
-            time.sleep(0.7)
-            print ("\nVendor Information saved to be exported with Network Results.")
+            time.sleep(0.4)
+    if process_valids("\nWould you like to export the Vendor Information to a CSV file? ", AcceptNo=True):
+        vendorpath = True
+        time.sleep(0.9)
+        print ("\nVendor Information saved to be exported with Network Results.")
     
     if unknown_aps:
         time.sleep(1.5)
@@ -482,15 +482,16 @@ def morestats(comparecrypt, retry=True): #Display: Network Differentiation, Hidd
             time.sleep(0.3)
             print(f"Hidden SSID of BSSID: {hn}")
 
-def netstats_export(path="scan_results.csv"):
+def netstats_export(vendorpath):
     import csv
+    path="scan_results.csv"
     with open(path, "w", newline="") as f:
         writ = csv.writer(f)
         writ.writerow(["Wireless Network Surveyor & Rogue AP Detector Scan Results"])
         writ.writerow(["SSID", "BSSID", "Channels", "Encryption", "Sig Min", "Sig Max", "Beacons"])
         for bssid, n in networks.items():
             writ.writerow([n["ssid"], bssid, sorted(c for c in n["channels"] if c), sorted(n["encryption"]), n["sig_min"], n["sig_max"], n["seen"]])
-        if vendorpath is True:
+        if vendorpath:
             writ.writerow(["----------------------"])
             writ.writerow(["Vendor Information:"])
             writ.writerow(["SSID", "BSSID", "Vendor"])
@@ -510,7 +511,7 @@ def main(): #Base Compiler of wifi_scan(), networkstats(), morestats(), and scan
         if process_valids("Would you like to see additonal Network Information? ", AcceptNo= True):
             morestats(comparecrypt,retry=True )
         if process_valids("Would you like to export the scan results to a CSV file? ", AcceptNo= True):
-            netstats_export()
+            netstats_export(vendorpath)
 
     if process_valids("Would you like to scan a targets ports? ", AcceptNo= True):
         target_ip, min_port, max_port = dev_scan_inputs()
