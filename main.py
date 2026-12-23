@@ -10,6 +10,8 @@ import time, signal, socket, threading, statistics
 
 lookupinfo = []
 vendorpath = bool
+min_s = 8
+th_db = 4
 
 def keyboardInt (interface): #Automates Keyboard interruption
     import subprocess
@@ -173,18 +175,25 @@ def change_mode():     #Sets Up Monitor Mode & Interface
         if "no wireless extensions" in (result.stdout + result.stderr).lower():
             available_interfaces.remove(interface)
     available_interfaces = [interface.strip() for interface in available_interfaces]
-
+    interface = str()
     if process_valids("Allow permission to scan interfaces & display? (Yes/No) ", AcceptNo = True):
         print(f"\n{available_interfaces}")
         print("The Above are the Available Wireless Interfaces")
         
-    while True:
-        interface = input("\nWhat Interface will you be using? ").strip()
-        if interface in available_interfaces:
-            break
-        print(f"Invalid interface selected. Choose from: {available_interfaces}")
-        time.sleep(1)
-
+    while interface == "" or interface not in available_interfaces:
+        try:
+            interface = input("\nWhat Interface will you be using? ").strip()
+            if interface in available_interfaces:
+                break
+            print(f"Invalid interface selected. Choose from: {available_interfaces}")
+            time.sleep(1)
+        except KeyboardInterrupt:
+            print ("\nExiting Program.")
+            time.sleep(0.4)
+            if profess_valids("Would you like to scan targets ports? ", AcceptNo = True):
+                target_ip, min_port, max_port = dev_scan_inputs()
+                scan_ports(target_ip, min_port, max_port)
+                exit()
 
     try:
         subprocess.run (["nmcli", "device", "set", interface, "managed", "no"], check=True)
@@ -347,19 +356,16 @@ def networkstats(): #Highlights: Hidden Networks, Weak Encryption, Suspicious SS
             print(f"{len(odd_names)}: {odd_names}")
 
 def rssi_to_dist(rssi): #RSSI Converter to Meters
-    return round(10 ** ((-40 - rssi) / (10 * 2.7)), 1)
+    try:
+        return round(10 ** ((-40 - rssi) / (10 * 2.7)), 1)
+    except TypeError:
+        return
 
 def rssi_states(readings): #Interpret RSSI readings to show average dist & bearing
-    first, last = readings[0], readings[-1]
-    mid = readings[1:-1]
-    if len(mid) >= 2:
-        half = len(mid) // 2
-        second, third = statistics.mean(mid[:half]), statistics.mean(mid[half:])
-    elif len(mid) == 1:
-        second = third = mid[0]
-    else:
-        second = third = None
-    return {"original": first, "second": second, "third": third, "latest": last}
+    n = len(readings)
+    chunks = [readings[i*n//4:(i+1)*n//4] for i in range(4)]
+    med = [statistics.median(c) if c else None for c in chunks]
+    return dict(zip(("Original", "second", "third", "latest"), med))
 
 def fmt_state(rssi): #Format RSSI reading for display, including estimated distance in meters
     return "   n/a   " if rssi is None else f"{rssi:6.1f} dBm ({rssi_to_dist(rssi)} m)"
@@ -381,22 +387,39 @@ def rssi_report():
     closer = farther = stable = 0
     for bssid, data in ranked[:top]:
         s = rssi_states(data["rssi"])
-        delta = rssi_to_dist(s["latest"]) - rssi_to_dist(s["original"])
-        if abs(delta) < 1:
-            trend, stable = "Stable", stable + 1
-        elif delta < 0:
-            trend, closer = "Getting closer", closer + 1
-        else:
-            trend, farther = "Moving away", farther + 1
+        try:
+            delta = rssi_to_dist(s["latest"]) - rssi_to_dist(s["original"])
+            if len(data["rssi"] < min_s:
+                trend, stable = "Not enough data", None
+                unknown +=1
+            else:
+                delta_db = s["latest"] - s["original"]
+                if abs(delta_db) < th_db:
+                    trend, stable = "Stable", stable +1
+                elif delta_db > 0:
+                    trend, closer = "Getting Closer", closer +1
+                else:
+                    trend, farther = "Moving away", farther +1
+            avgt = list(s.values())
+            avgss = sum(avgt) / len(avgt)
+            avgdist = rssi_to_dist(avgss)
 
-        print(f"\nNetwork: '{data['ssid'] or '<hidden>'}' | BSSID: {bssid} | Samples: {len(data['rssi'])}")
-        print(f"  Original: {fmt_state(s['original'])}")
-        print(f"  Second:   {fmt_state(s['second'])}")
-        print(f"  Third:    {fmt_state(s['third'])}")
-        print(f"  Latest:   {fmt_state(s['latest'])}")
-        print(f"  Trend: {trend} ({delta:+.1f} m)")
-        time.sleep(0.3)
-
+            print ("\n")
+            print(f"\nNetwork: '{data['ssid'] or '<hidden>'}' | BSSID: {bssid} | Samples: {len(data['rssi'])}")
+            print(f"  Original: {fmt_state(s['original'])}")
+            print(f"  Second:   {fmt_state(s['second'])}")
+            print(f"  Third:    {fmt_state(s['third'])}")
+            print(f"  Latest:   {fmt_state(s['latest'])}")
+            print(f"  Trend: {trend} ({avgdist} m) | Avg Strength: {avgss} dB")
+            time.sleep(0.8)
+        except TypeError: # Not enough data. Check th_db for threshold
+            print(f"\nNetwork: '{data['ssid'] or '<hidden>'}' | BSSID: {bssid} | Samples: {len(data['rssi'])}")
+            print(f"  Original: {fmt_state(s['original'])}")
+            print(f"  Second:   {fmt_state(s['second'])}")
+            print(f"  Third:    {fmt_state(s['third'])}")
+            print(f"  Latest:   {fmt_state(s['latest'])}")
+            print(f" Could not accurately approximate average or RSSI Conversion.")
+            continue
     # Summary at the end
     best_bssid, best = ranked[0]
     print("\n---------RSSI Summary-----------------")
@@ -412,7 +435,8 @@ def morestats(comparecrypt, retry=True): #Display: Network Differentiation, Hidd
     lookup = mcL()
     counter1 = counter2 = counter3 = 0   # routers/access points (vendor found) | private/randomized MACs (hotspots)
     #routers | private/randomized MACs | Vendors not in the database
-    unknown_aps = []   
+    unknown_aps = []
+    print ("----------------------------")
     for s in comparecrypt:
         if is_private_mac(s[1]):
             print(f" Network: '{s[0]}', is likely a Self-Hosted Network")
