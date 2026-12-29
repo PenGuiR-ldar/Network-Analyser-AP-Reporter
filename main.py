@@ -1,9 +1,8 @@
 #Prototype Final Project: 'Wireless Network Surveyor & Rogue AP Detector'
-# FOR AUTHORIZED AND EDUCATIONAL USE ONLY.
 # Run with: sudo python <program name>
 
 
-import scapy.all as scapy # type: ignore
+import scapy.all as scapy
 from ipaddress import ip_address
 from threading import Event, Thread
 import time, signal, socket, threading, statistics
@@ -161,7 +160,7 @@ def change_channel(interface, stop_event, channel_errors): #Periodic Channel Swi
 
 def change_mode():     #Sets Up Monitor Mode & Interface
     try: 
-        import netifaces #type: ignore
+        import netifaces
         import subprocess
     except ModuleNotFoundError:
         print ("----------------------------------------")
@@ -547,7 +546,7 @@ if __name__ == "__main__":
     try:
         main()
     except KeyboardInterrupt:
-        keyboardInt(interface) # type: ignore
+        keyboardInt(interface)
     except PermissionError:
         permscheck()
     except EOFError:
