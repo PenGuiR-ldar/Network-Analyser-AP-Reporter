@@ -38,5 +38,10 @@ sudo ip link show
 sudo python <file-name>.py
 ```
 (Run with **sudo** privileges to enable full functionality)
-## Network Scanner Demo
-![](https://github.com/PenGuiR-ldar/Network-Analyser-AP-Reporter/blob/main/analyser_demo_scene1.gif)
+
+## Screenshots and Demos
+![](https://github.com/PenGuiR-ldar/Network-Analyser-AP-Reporter/blob/main/demo_images/vendor_info.png)
+
+### Network Scanner Demo (No Vendor Info)
+![](https://github.com/PenGuiR-ldar/Network-Analyser-AP-Reporter/blob/main/demo_images/analyser_demo_scene1.gif)
+
