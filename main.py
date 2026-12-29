@@ -225,6 +225,7 @@ def change_mode():     #Sets Up Monitor Mode & Interface
 def scantimer(stop_event): #3 Minute Timer until completion
     stop_event.wait(180)
     stop_event.set()
+    print("\nEnding Network Scan")
 
 def log_rssi(pkt): #Attach RSSI to BSSID for later analysis
     rssi = getattr(pkt, "dBm_AntSignal", None)
@@ -273,7 +274,6 @@ def wifi_scan(): #Main Wifi-Scanner Function. Calls all other functions to perfo
         stop_event.set()
         signal.signal(signal.SIGINT, old_handling)
         channel_changer.join()
-        print ("\n3-Minute Timer Completed. Ending Network Scan")
         keyboardInt(interface)
         
     troubleshootq = False
@@ -364,7 +364,7 @@ def rssi_states(readings): #Interpret RSSI readings to show average dist & beari
     n = len(readings)
     chunks = [readings[i*n//4:(i+1)*n//4] for i in range(4)]
     med = [statistics.median(c) if c else None for c in chunks]
-    return dict(zip(("Original", "second", "third", "latest"), med))
+    return dict(zip(("original", "second", "third", "latest"), med))
 
 def fmt_state(rssi): #Format RSSI reading for display, including estimated distance in meters
     return "   n/a   " if rssi is None else f"{rssi:6.1f} dBm ({rssi_to_dist(rssi)} m)"
@@ -389,7 +389,7 @@ def rssi_report():
         try:
             delta = rssi_to_dist(s["latest"]) - rssi_to_dist(s["original"])
             if len(data["rssi"] < min_s:
-                trend, stable = "Not enough data", None
+                trend, stable = "Not enough data", 0
                 unknown +=1
             else:
                 delta_db = s["latest"] - s["original"]
