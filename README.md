@@ -2,7 +2,7 @@
 A Linux-based and Python wireless network analyser that enables one to find detailed information about nearby networks, including:
 
 - Hidden Networks' SSID & BSSID
-- Network Encryption Standards
+- Network Encryption(s)
 - Broadcast Source Location & Estimated Distance
 - Per-AP Details: SSID, BSSID, channel(s), signal range, beacon strength and trends
 - Private/Random MAC vs Vendor Network Identification
